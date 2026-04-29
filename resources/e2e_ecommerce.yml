@@ -1,0 +1,48 @@
+resources:
+  jobs:
+    e2e_ecommerce_analytics:
+      name: e2e_ecommerce_analytics
+      schedule:
+        quartz_cron_expression: 42 52 20 ? * Wed
+        timezone_id: Europe/London
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: ingestion_layer
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/Ingestion/github_ingestion
+            source: WORKSPACE
+        - task_key: ds2b
+          depends_on:
+            - task_key: ingestion_layer
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/bronze/ds2b
+            source: WORKSPACE
+        - task_key: b2s_customer
+          depends_on:
+            - task_key: ds2b
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/silver/b2s_customers
+            source: WORKSPACE
+        - task_key: b2s_sales
+          depends_on:
+            - task_key: ds2b
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/silver/b2s_sales
+            source: WORKSPACE
+        - task_key: b2s_sales_orders
+          depends_on:
+            - task_key: ds2b
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/silver/b2s_sales_orders
+            source: WORKSPACE
+        - task_key: s2g
+          depends_on:
+            - task_key: b2s_sales_orders
+            - task_key: b2s_sales
+            - task_key: b2s_customer
+          notebook_task:
+            notebook_path: /Workspace/Users/msadnank.09@gmail.com/etl-ecommerce-analytics/src/gold/s2g
+            source: WORKSPACE
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
